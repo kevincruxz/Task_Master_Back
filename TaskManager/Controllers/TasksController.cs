@@ -1,83 +1,58 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TaskManager.Data.DTOs;
+using TaskManager.Entities;
+using TaskManager.Services.Interfaces;
 
 namespace TaskManager.Controllers
 {
-    public class TasksController : Controller
+    public class TasksController : ControllerBase
     {
-        // GET: TasksController
-        public ActionResult Index()
+        private readonly ITaskManager context;
+
+        public TasksController(ITaskManager context)
         {
-            return View();
+            this.context = context;
         }
 
-        // GET: TasksController/Details/5
-        public ActionResult Details(int id)
+        // Get users
+        [HttpGet("/get-users")]
+        public async Task<ActionResult> GetUsers()
         {
-            return View();
+            var result = await context.GetUsersAsync();
+
+            return Ok(result);
         }
 
-        // GET: TasksController/Create
-        public ActionResult Create()
+        // Register user
+        [HttpPost("/register")]
+        public async Task<ActionResult> Register([FromBody] User user)
         {
-            return View();
-        }
-
-        // POST: TasksController/Create
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Create(IFormCollection collection)
-        {
-            try
+            if (user == null || string.IsNullOrEmpty(user.Nombre) || string.IsNullOrEmpty(user.Email) || string.IsNullOrEmpty(user.Password))
             {
-                return RedirectToAction(nameof(Index));
+                return BadRequest("Invalid user data.");
             }
-            catch
-            {
-                return View();
-            }
+
+            user.Password = BCrypt.Net.BCrypt.HashPassword(user.Password);
+
+            var result = await context.RegisterUser(user);
+
+            return Ok(result);
         }
 
-        // GET: TasksController/Edit/5
-        public ActionResult Edit(int id)
+        // Register user
+        [HttpPost("/login")]
+        public async Task<ActionResult> Login([FromBody] LoginDTO user)
         {
-            return View();
+            if (user == null || string.IsNullOrEmpty(user.Email) || string.IsNullOrEmpty(user.Password))
+            {
+                return BadRequest("Invalid user data.");
+            }
+
+            var result = await context.Login(user);
+
+            return Ok(result);
         }
 
-        // POST: TasksController/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Edit(int id, IFormCollection collection)
-        {
-            try
-            {
-                return RedirectToAction(nameof(Index));
-            }
-            catch
-            {
-                return View();
-            }
-        }
-
-        // GET: TasksController/Delete/5
-        public ActionResult Delete(int id)
-        {
-            return View();
-        }
-
-        // POST: TasksController/Delete/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Delete(int id, IFormCollection collection)
-        {
-            try
-            {
-                return RedirectToAction(nameof(Index));
-            }
-            catch
-            {
-                return View();
-            }
-        }
     }
 }

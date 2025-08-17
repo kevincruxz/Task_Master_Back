@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TaskManager.Data;
+using TaskManager.Services.Implementations;
+using TaskManager.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +30,8 @@ var localConnection = Environment.GetEnvironmentVariable("LOCAL_CONNECTION");
 
 builder.Services.AddDbContext<LocalDbContext>(options => options.UseSqlServer(localConnection));
 
+builder.Services.AddScoped<ITaskManager, TaskManager.Services.Implementations.TaskManager>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -36,6 +40,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseCors("AllowAll");
 
 app.UseHttpsRedirection();
 
