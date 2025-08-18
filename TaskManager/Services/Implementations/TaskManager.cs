@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -10,7 +11,7 @@ using TaskManager.Services.Interfaces;
 
 namespace TaskManager.Services.Implementations
 {
-    public class TaskManager: ITaskManager
+    public class TaskManager : ITaskManager
     {
         private readonly LocalDbContext _context;
         private readonly string _jwtSecret;
@@ -111,6 +112,69 @@ namespace TaskManager.Services.Implementations
 
             var token = tokenHandler.CreateToken(tokenDescriptor);
             return tokenHandler.WriteToken(token);
+        }
+
+        public async Task<List<AppTask>> GetTasksAsync()
+        {
+            return await _context.Tasks.ToListAsync();
+        }
+
+        public async Task<AppTask> CreateTaskAsync(CreateTaskDTO newTask)
+        {
+            var task = new AppTask
+            {
+                Title = newTask.Title,
+                Description = newTask.Description,
+                Completed = false,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = null,
+                UserId = newTask.UserId,
+            };
+
+            _context.Tasks.Add(task);
+            await _context.SaveChangesAsync();
+
+            return task;
+        }
+
+        public async Task<AppTask> CompleteTaskAsync(CreateTaskDTO newTask, int taskId)
+        {
+            var task = await _context.Tasks.FindAsync(taskId);
+            if (task == null)
+            {
+                throw new KeyNotFoundException("Task not found.");
+            }
+
+            if (newTask.Title == null)
+            {
+                task.Completed = true;
+            }
+            else
+            {
+                task.Title = newTask.Title;
+                task.Description = newTask.Description;
+            }
+
+            task.UpdatedAt = DateTime.UtcNow;
+
+            _context.Tasks.Update(task);
+            await _context.SaveChangesAsync();
+
+            return task;
+        }
+
+        public async Task<ActionResult> DeleteTaskAsync(int taskId)
+        {
+            var task = await _context.Tasks.FindAsync(taskId);
+            if (task == null)
+            {
+                return new NotFoundResult();
+            }
+
+            _context.Tasks.Remove(task);
+            await _context.SaveChangesAsync();
+
+            return new OkResult();
         }
     }
 }

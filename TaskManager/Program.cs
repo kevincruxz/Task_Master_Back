@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using TaskManager.Data;
 using TaskManager.Services.Implementations;
 using TaskManager.Services.Interfaces;
@@ -31,6 +32,13 @@ var localConnection = Environment.GetEnvironmentVariable("LOCAL_CONNECTION");
 builder.Services.AddDbContext<LocalDbContext>(options => options.UseSqlServer(localConnection));
 
 builder.Services.AddScoped<ITaskManager, TaskManager.Services.Implementations.TaskManager>();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(opt =>
+    {
+        opt.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        opt.JsonSerializerOptions.PropertyNameCaseInsensitive = true; // IMPORTANTE
+    });
 
 var app = builder.Build();
 
